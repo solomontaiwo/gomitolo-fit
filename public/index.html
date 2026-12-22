@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Gomitolo · Disegna schemi a punto croce e maglia</title>
+<meta name="description" content="Crea uno schema a 24 × 24 punti, disegna in simmetria e scarica una griglia PNG numerata con la legenda dei colori. Gratis e senza registrazione.">
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1060px;padding:24px 5%;font:16px/1.5 system-ui;color:#442c38;background:#fff9ef}
+header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{padding:15px 0;border-block:1px dashed #bba899}header{border-top:none}b{font: bold 27px Georgia}i,a{color:#99354e}small,p{color:#715962}
+h1{font:normal clamp(36px,5vw,58px)/1.05 Georgia;letter-spacing:-.04em;margin:28px 0 12px}
+main{display:grid;grid-template-columns:1.55fr 1fr;gap:32px;margin:26px 0;align-items:start}
+canvas{display:block;width:100%;touch-action:none;cursor:crosshair;background:white;border-radius:12px;box-shadow:0 6px 24px #62372314}
+button{font:inherit;border:1px solid #d6c3b9;background:#fffefa;color:inherit;padding:9px 14px;border-radius:12px;cursor:pointer}
+button:disabled{opacity:.55}button:hover{border-color:#99354e}
+#colors{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0 20px}
+#colors button{display:flex;align-items:center;gap:8px;font-size:14px;padding:10px}
+#colors button[aria-pressed=true]{outline:2px solid #96304d;outline-offset:1px}
+em{display:block;width:21px;height:21px;border-radius:50%;border:1px solid #0002}
+#save{background:#95334d;color:white;width:100%;margin:16px 0 8px;padding:14px}
+label{display:block;margin:14px 0}input{accent-color:#95334d}footer{border-bottom:none}
+@media(max-width:720px){main{grid-template-columns:1fr;gap:14px}canvas{max-width:490px;margin:auto}#colors{grid-template-columns:repeat(3,1fr)}#colors button{flex-wrap:wrap;font-size:12px;gap:4px;padding:6px}}
+</style>
+<header><b><i>✳</i> Gomitolo</b><small>Atelier digitale · 24 × 24</small></header>
+<h1>Disegna il tuo motivo</h1>
+<p>Scegli un colore e trascina sulla griglia. Un quadretto corrisponde a un punto. Usa Panna per cancellare.</p>
+<main>
+<canvas id="chart" width="1040" height="1040" aria-label="Griglia da disegno di 24 righe e 24 colonne"></canvas>
+<aside>
+<div class="row"><b>Filati</b><small>Punti per colore</small></div>
+<div id="colors"></div>
+<label><input type="checkbox" id="mirror"> Disegna a specchio ↔</label>
+<div class="row"><button id="undo">Annulla</button><button id="blank">Svuota</button><button id="flower">Tulipani</button></div>
+<button id="save">Scarica schema PNG ↓</button>
+<small id="status" role="status"></small>
+<p>Il PNG include righe numerate dal basso, simboli e conteggi. Panna indica lo sfondo, anche quando lo lasci senza ricamo.</p>
+</aside></main>
+<footer><div><b>Un motivo su misura?</b><br><small>Schema personalizzato da 19 €. Raccontami la tua idea.</small></div>
+<a href="mailto:taiwo.o.solomon@gmail.com?subject=Gomitolo%20-%20schema%20personalizzato">Chiedi un preventivo ↗</a></footer>
+<script>
+const $=id=>document.getElementById(id)
+const palette=['#fffaf0','#bb3653','#ee8977','#f2bf46','#295b4e','#87ae79','#344367','#a585bb','#60394a']
+const names=['Panna','Rubino','Pesca','Miele','Pino','Salvia','Blu','Lilla','Prugna']
+const chart=$('chart'), stack=[]
+let cells=Array(576).fill(0),ink=1,active=null,last=null
+function tulips(){
+ cells.fill(0)
+ for(const [x,y,c] of [[4,7,2],[12,3,1],[19,7,2]]){
+  const pattern=['1001001','1101011','1111111','1111111','0111110','0011100']
+  pattern.forEach((s,j)=>[...s].forEach((v,i)=>{if(v==='1')cells[(y+j)*24+x-3+i]=c}))
+  for(let j=y+6;j<=20;j++)cells[j*24+x]=4
+  for(let i=1;i<=3;i++)for(let k=0;k<2;k++){
+   cells[(18-i+k)*24+x-i]=5
+   cells[(20-i+k)*24+x+i]=4
+  }
+ }
+ for(const x of [3,20])for(const offset of [0,1,-1,24,-24])cells[72+x+offset]=3
+}
+function draw(canvas,print=false){
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='20px system-ui'
+ for(let i=0;i<576;i++){
+  const x=40+i%24*40,y=40+Math.floor(i/24)*40,c=cells[i]
+  ctx.fillStyle=palette[c];ctx.fillRect(x,y,40,40)
+  if(print&&c){ctx.fillStyle=[1,4,6,8].includes(c)?'white':'#251526';ctx.fillText(String(c),x+20,y+20)}
+ }
+ for(let i=0;i<=24;i++){
+  const p=40+i*40
+  ctx.fillStyle=i%5?'#42253033':'#42253077'
+  ctx.fillRect(p,40,i%5?1:2,960)
+  ctx.fillStyle=(24-i)%5?'#42253033':'#42253077'
+  ctx.fillRect(40,p,960,(24-i)%5?1:2)
+  ctx.fillStyle='#503944'
+  if(i<24){ctx.fillText(i+1,p+20,20);ctx.fillText(24-i,20,p+20)}
+ }
+ if(print)names.forEach((name,i)=>{
+  const x=45+i%3*325,y=1050+Math.floor(i/3)*60
+  ctx.fillStyle=palette[i];ctx.fillRect(x,y,36,36);ctx.strokeRect(x,y,36,36)
+  ctx.fillStyle='#372632';ctx.textAlign='left'
+  ctx.fillText((i||'–')+'  '+name+' · '+count(i),x+52,y+18)
+ })
+}
+function count(i){return cells.filter(v=>v===i).length}
+function refresh(){
+ draw(chart)
+ names.forEach((name,i)=>{
+  const b=$('colors').children[i]
+  b.setAttribute('aria-pressed',i===ink)
+  b.lastChild.textContent=name+' '+count(i)
+ })
+ $('undo').disabled=!stack.length
+}
+function persist(){
+ try{localStorage.setItem('gomitolo-v1',JSON.stringify(cells));$('status').textContent='Ultimo schema salvato in questo browser.'}
+ catch{$('status').textContent='Salvataggio locale non disponibile. Scarica il PNG.'}
+}
+function remember(){stack.push(cells.slice());if(stack.length>50)stack.shift()}
+names.forEach((name,i)=>{
+ const b=document.createElement('button'),dot=document.createElement('em')
+ dot.style.background=palette[i];b.append(dot,document.createElement('span'))
+ b.onclick=()=>{ink=i;refresh()};$('colors').append(b)
+})
+function paint(e){
+ const r=chart.getBoundingClientRect()
+ const x=Math.floor(((e.clientX-r.left)*1040/r.width-40)/40)
+ const y=Math.floor(((e.clientY-r.top)*1040/r.height-40)/40)
+ if(x<0||x>=24||y<0||y>=24){last=null;return}
+ const [a,b]=last||[x,y],steps=Math.max(1,Math.abs(x-a),Math.abs(y-b))
+ for(let i=1;i<=steps;i++){
+  const u=Math.round(a+(x-a)*i/steps),v=Math.round(b+(y-b)*i/steps)
+  cells[v*24+u]=ink
+  if($('mirror').checked)cells[v*24+23-u]=ink
+ }
+ last=[x,y];refresh()
+}
+chart.onpointerdown=e=>{
+ if(active!==null||e.button!==0)return
+ chart.setPointerCapture(e.pointerId);active=e.pointerId;remember();paint(e)
+}
+chart.onpointermove=e=>{if(e.pointerId===active)paint(e)}
+chart.onlostpointercapture=e=>{if(e.pointerId===active){active=null;last=null;persist()}}
+$('undo').onclick=()=>{if(stack.length){cells=stack.pop();refresh();persist()}}
+for(const id of ['flower','blank'])$(id).onclick=()=>{
+ if(cells.some(Boolean)&&!confirm('Sostituire il motivo attuale?'))return
+ remember();if(id==='flower')tulips();else cells.fill(0)
+ refresh();persist()
+}
+$('save').onclick=()=>{
+ const canvas=document.createElement('canvas')
+ canvas.width=1040;canvas.height=1240;draw(canvas,true)
+ const link=document.createElement('a')
+ link.href=canvas.toDataURL();link.download='gomitolo.png';link.click()
+}
+tulips()
+try{
+ const saved=JSON.parse(localStorage.getItem('gomitolo-v1'))
+ if(Array.isArray(saved)&&saved.length===576&&saved.every(i=>Number.isInteger(i)&&i>=0&&i<9))cells=saved
+}catch{}
+refresh();persist()
+</script></html>
